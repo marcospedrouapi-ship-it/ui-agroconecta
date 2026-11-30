@@ -8,13 +8,13 @@ function App() {
   return (
     <BrowserRouter>
       <Navbar /> 
-      <div style={{ padding: '20px', maxWidth: '900px', margin: '0 auto' }}>
+      <main className="app-content">
         <Routes>
           <Route path="/" element={<ListaConteudos />} />
           <Route path="/novo" element={<NovoConteudo />} />
           <Route path="/editar/:id" element={<EditarConteudo />} /> 
         </Routes>
-      </div>
+      </main>
     </BrowserRouter>
   );
 }
