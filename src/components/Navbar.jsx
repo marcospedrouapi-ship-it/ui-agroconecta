@@ -2,19 +2,14 @@ import { Link } from 'react-router-dom';
 
 export default function Navbar() {
     return (
-        <nav style={{ 
-            backgroundColor: '#00853B', 
-            padding: '15px 30px', 
-            color: 'white', 
-            display: 'flex', 
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
-        }}>
-            <h2 style={{ margin: 0 }}>🌱 AgroConecta</h2>
-            <div style={{ display: 'flex', gap: '20px' }}>
-                <Link to="/" style={{ color: 'white', textDecoration: 'none', fontWeight: 'bold' }}>Mural de Conteúdos</Link>
-                <Link to="/novo" style={{ color: 'white', textDecoration: 'none', fontWeight: 'bold' }}>+ Publicar Conteúdo</Link>
+        <nav className="navbar" aria-label="Navegação principal">
+            <Link className="brand" to="/" aria-label="AgroConecta, página inicial">
+                <span className="brand-mark" aria-hidden="true">A</span>
+                <span>AgroConecta</span>
+            </Link>
+            <div className="navbar-links">
+                <Link to="/">Mural</Link>
+                <Link to="/novo">Publicar conteúdo</Link>
             </div>
         </nav>
     );
