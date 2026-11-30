@@ -1,45 +1,98 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import axios from 'axios';
+import api from '../api';
 
 export default function ListaConteudos() {
     const [conteudos, setConteudos] = useState([]);
+    const [carregando, setCarregando] = useState(true);
+    const [erro, setErro] = useState('');
 
     useEffect(() => {
         carregarConteudos();
     }, []);
 
     const carregarConteudos = async () => {
-        const response = await axios.get('http://localhost:8080/api/conteudos');
-        setConteudos(response.data);
+        setCarregando(true);
+        setErro('');
+        try {
+            const response = await api.get('/api/conteudos');
+            setConteudos(response.data);
+        } catch (error) {
+            console.error('Falha ao carregar conteúdos.', error);
+            setErro('Não foi possível carregar os conteúdos. Tente novamente.');
+        } finally {
+            setCarregando(false);
+        }
     };
 
     const deletar = async (id) => {
         if(window.confirm('Tem certeza que deseja apagar esta publicação?')) {
-            await axios.delete(`http://localhost:8080/api/conteudos/${id}`);
-            carregarConteudos();
+            try {
+                await api.delete(`/api/conteudos/${id}`);
+                await carregarConteudos();
+            } catch (error) {
+                console.error('Falha ao excluir conteúdo.', error);
+                setErro('Não foi possível excluir o conteúdo. Tente novamente.');
+            }
         }
     };
 
     return (
-        <div>
-            <h2>Conteúdos Agrícolas</h2>
-            <div style={{ marginTop: '20px', display: 'flex', flexDirection: 'column', gap: '15px' }}>
-                {conteudos.map(cont => (
-                    <div key={cont.id} style={{ border: '1px solid #ddd', padding: '20px', borderRadius: '8px', backgroundColor: 'white' }}>
-                        <h3 style={{ margin: '0 0 10px 0', color: '#00853B' }}>{cont.titulo}</h3>
-                        <p style={{ margin: '0 0 15px 0' }}>{cont.descricao}</p>
-                        <p style={{ fontSize: '14px', color: '#666' }}>
-                            🏷️ Categoria: <strong>{cont.categoria ? cont.categoria.nome : 'Sem categoria'}</strong>
-                        </p>
-                        
-                        <div style={{ display: 'flex', gap: '10px', marginTop: '15px' }}>
-                            <Link to={`/editar/${cont.id}`} style={{ padding: '8px 15px', backgroundColor: '#2196f3', color: 'white', textDecoration: 'none', borderRadius: '4px' }}>Editar</Link>
-                            <button onClick={() => deletar(cont.id)} style={{ padding: '8px 15px', backgroundColor: '#f44336', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Excluir</button>
-                        </div>
-                    </div>
-                ))}
-            </div>
-        </div>
+        <section>
+            <header className="page-heading">
+                <div>
+                    <p className="eyebrow">Mural da comunidade</p>
+                    <h1>Conteúdos Agrícolas</h1>
+                    <p className="page-description">Compartilhe e encontre informações úteis para o campo.</p>
+                </div>
+                <Link className="button button-primary" to="/novo">Publicar conteúdo</Link>
+            </header>
+
+            {erro && <p className="notice notice-error" role="alert">{erro}</p>}
+            {carregando ? (
+                <p className="notice" role="status">Carregando conteúdos...</p>
+            ) : (
+                <div className="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Título</th>
+                                <th scope="col">Descrição</th>
+                                <th scope="col">Categoria</th>
+                                <th scope="col">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {conteudos.length === 0 ? (
+                                <tr>
+                                    <td className="empty-state" colSpan="4">Ainda não há conteúdos publicados.</td>
+                                </tr>
+                            ) : conteudos.map(cont => (
+                                <tr key={cont.id}>
+                                    <th scope="row">{cont.titulo}</th>
+                                    <td>{cont.descricao}</td>
+                                    <td>{cont.categoria ? cont.categoria.nome : 'Sem categoria'}</td>
+                                    <td>
+                                        <div className="table-actions">
+                                            <Link className="button button-secondary" to={`/editar/${cont.id}`}>
+                                                Editar
+                                            </Link>
+                                            <button
+                                                className="button button-danger"
+                                                type="button"
+                                                aria-label={`Excluir ${cont.titulo}`}
+                                                onClick={() => deletar(cont.id)}
+                                            >
+                                                Excluir
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+        </section>
     );
 }

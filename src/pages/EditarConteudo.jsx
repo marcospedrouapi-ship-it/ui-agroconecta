@@ -1,41 +1,98 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import axios from 'axios';
+import api from '../api';
 
 export default function EditarConteudo() {
     const { id } = useParams();
     const [categorias, setCategorias] = useState([]);
-    const [conteudo, setConteudo] = useState({
-        titulo: '', descricao: '', categoria: { id: '' }
-    });
+    const [conteudo, setConteudo] = useState({ titulo: '', descricao: '', categoriaId: '' });
+    const [erro, setErro] = useState('');
+    const [salvando, setSalvando] = useState(false);
     const navigate = useNavigate();
 
     useEffect(() => {
-        axios.get('http://localhost:8080/api/categorias').then(res => setCategorias(res.data));
-        axios.get(`http://localhost:8080/api/conteudos/${id}`).then(res => setConteudo(res.data));
+        const carregar = async () => {
+            setErro('');
+            try {
+                const [categoriasResponse, conteudoResponse] = await Promise.all([
+                    api.get('/api/categorias'),
+                    api.get(`/api/conteudos/${id}`)
+                ]);
+                setCategorias(categoriasResponse.data);
+                setConteudo({
+                    titulo: conteudoResponse.data.titulo,
+                    descricao: conteudoResponse.data.descricao,
+                    categoriaId: String(conteudoResponse.data.categoria?.id || '')
+                });
+            } catch (error) {
+                console.error('Falha ao carregar conteúdo para edição.', error);
+                setErro('Não foi possível carregar o conteúdo. Tente novamente.');
+            }
+        };
+        carregar();
     }, [id]);
 
     const salvar = async (e) => {
         e.preventDefault();
-        await axios.put(`http://localhost:8080/api/conteudos/${id}`, conteudo);
-        navigate('/');
+        setErro('');
+        setSalvando(true);
+        try {
+            await api.put(`/api/conteudos/${id}`, {
+                titulo: conteudo.titulo,
+                descricao: conteudo.descricao,
+                categoria: { id: Number(conteudo.categoriaId) }
+            });
+            navigate('/');
+        } catch (error) {
+            console.error('Falha ao atualizar conteúdo.', error);
+            setErro('Não foi possível atualizar o conteúdo. Tente novamente.');
+        } finally {
+            setSalvando(false);
+        }
     };
 
     return (
-        <div style={{ backgroundColor: 'white', padding: '30px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)' }}>
-            <h2 style={{ color: '#00853B', marginTop: 0 }}>Editar Conteúdo</h2>
-            <form onSubmit={salvar} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-                <input value={conteudo.titulo} placeholder="Título do Conteúdo" required onChange={e => setConteudo({...conteudo, titulo: e.target.value})} style={{ padding: '10px', borderRadius: '4px', border: '1px solid #ccc' }}/>
-                
-                <textarea value={conteudo.descricao} placeholder="Descrição detalhada..." required rows="4" onChange={e => setConteudo({...conteudo, descricao: e.target.value})} style={{ padding: '10px', borderRadius: '4px', border: '1px solid #ccc' }}></textarea>
-                
-                <select value={conteudo.categoria?.id || ''} required onChange={e => setConteudo({...conteudo, categoria: { id: e.target.value }})} style={{ padding: '10px', borderRadius: '4px', border: '1px solid #ccc' }}>
-                    <option value="">Selecione uma Categoria...</option>
+        <section className="form-card">
+            <p className="eyebrow">Mural da comunidade</p>
+            <h1>Editar conteúdo</h1>
+            <p className="page-description">Atualize as informações desta publicação.</p>
+            {erro && <p className="notice notice-error" role="alert">{erro}</p>}
+            <form className="content-form" onSubmit={salvar}>
+                <label htmlFor="titulo">Título</label>
+                <input
+                    id="titulo"
+                    name="titulo"
+                    value={conteudo.titulo}
+                    required
+                    onChange={e => setConteudo({ ...conteudo, titulo: e.target.value })}
+                />
+
+                <label htmlFor="descricao">Descrição</label>
+                <textarea
+                    id="descricao"
+                    name="descricao"
+                    value={conteudo.descricao}
+                    required
+                    rows="5"
+                    onChange={e => setConteudo({ ...conteudo, descricao: e.target.value })}
+                />
+
+                <label htmlFor="categoria">Categoria</label>
+                <select
+                    id="categoria"
+                    name="categoria"
+                    value={conteudo.categoriaId}
+                    required
+                    onChange={e => setConteudo({ ...conteudo, categoriaId: e.target.value })}
+                >
+                    <option value="">Selecione uma categoria</option>
                     {categorias.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
                 </select>
 
-                <button type="submit" style={{ padding: '12px', backgroundColor: '#2196f3', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>Atualizar Publicação</button>
+                <button className="button button-primary" type="submit" disabled={salvando || !conteudo.titulo}>
+                    {salvando ? 'Salvando...' : 'Atualizar publicação'}
+                </button>
             </form>
-        </div>
+        </section>
     );
 }

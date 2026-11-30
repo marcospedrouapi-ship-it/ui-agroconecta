@@ -1,39 +1,88 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import api from '../api';
 
 export default function NovoConteudo() {
     const [categorias, setCategorias] = useState([]);
-    const [conteudo, setConteudo] = useState({
-        titulo: '', descricao: '', categoria: { id: '' }
-    });
+    const [conteudo, setConteudo] = useState({ titulo: '', descricao: '', categoriaId: '' });
+    const [erro, setErro] = useState('');
+    const [salvando, setSalvando] = useState(false);
     const navigate = useNavigate();
 
     useEffect(() => {
-        axios.get('http://localhost:8080/api/categorias').then(res => setCategorias(res.data));
+        const carregarCategorias = async () => {
+            try {
+                const response = await api.get('/api/categorias');
+                setCategorias(response.data);
+            } catch (error) {
+                console.error('Falha ao carregar categorias.', error);
+                setErro('Não foi possível carregar as categorias. Tente novamente.');
+            }
+        };
+        carregarCategorias();
     }, []);
 
     const salvar = async (e) => {
         e.preventDefault();
-        await axios.post('http://localhost:8080/api/conteudos', conteudo);
-        navigate('/');
+        setErro('');
+        setSalvando(true);
+        try {
+            await api.post('/api/conteudos', {
+                titulo: conteudo.titulo,
+                descricao: conteudo.descricao,
+                categoria: { id: Number(conteudo.categoriaId) }
+            });
+            navigate('/');
+        } catch (error) {
+            console.error('Falha ao publicar conteúdo.', error);
+            setErro('Não foi possível publicar o conteúdo. Tente novamente.');
+        } finally {
+            setSalvando(false);
+        }
     };
 
     return (
-        <div style={{ backgroundColor: 'white', padding: '30px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)' }}>
-            <h2 style={{ color: '#00853B', marginTop: 0 }}>Publicar Novo Conteúdo</h2>
-            <form onSubmit={salvar} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-                <input placeholder="Título do Conteúdo" required onChange={e => setConteudo({...conteudo, titulo: e.target.value})} style={{ padding: '10px', borderRadius: '4px', border: '1px solid #ccc' }}/>
-                
-                <textarea placeholder="Descrição detalhada..." required rows="4" onChange={e => setConteudo({...conteudo, descricao: e.target.value})} style={{ padding: '10px', borderRadius: '4px', border: '1px solid #ccc' }}></textarea>
-                
-                <select required onChange={e => setConteudo({...conteudo, categoria: { id: e.target.value }})} style={{ padding: '10px', borderRadius: '4px', border: '1px solid #ccc' }}>
-                    <option value="">Selecione uma Categoria...</option>
+        <section className="form-card">
+            <p className="eyebrow">Novo compartilhamento</p>
+            <h1>Publicar conteúdo</h1>
+            <p className="page-description">Preencha as informações para compartilhar com a comunidade.</p>
+            {erro && <p className="notice notice-error" role="alert">{erro}</p>}
+            <form className="content-form" onSubmit={salvar}>
+                <label htmlFor="titulo">Título</label>
+                <input
+                    id="titulo"
+                    name="titulo"
+                    value={conteudo.titulo}
+                    required
+                    onChange={e => setConteudo({ ...conteudo, titulo: e.target.value })}
+                />
+
+                <label htmlFor="descricao">Descrição</label>
+                <textarea
+                    id="descricao"
+                    name="descricao"
+                    value={conteudo.descricao}
+                    required
+                    rows="5"
+                    onChange={e => setConteudo({ ...conteudo, descricao: e.target.value })}
+                />
+
+                <label htmlFor="categoria">Categoria</label>
+                <select
+                    id="categoria"
+                    name="categoria"
+                    value={conteudo.categoriaId}
+                    required
+                    onChange={e => setConteudo({ ...conteudo, categoriaId: e.target.value })}
+                >
+                    <option value="">Selecione uma categoria</option>
                     {categorias.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
                 </select>
 
-                <button type="submit" style={{ padding: '12px', backgroundColor: '#00853B', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>Salvar Publicação</button>
+                <button className="button button-primary" type="submit" disabled={salvando || categorias.length === 0}>
+                    {salvando ? 'Publicando...' : 'Salvar publicação'}
+                </button>
             </form>
-        </div>
+        </section>
     );
 }
