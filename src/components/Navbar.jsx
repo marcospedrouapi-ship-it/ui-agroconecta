@@ -10,6 +10,7 @@ export default function Navbar() {
             <div className="navbar-links">
                 <Link to="/">Mural</Link>
                 <Link to="/novo">Publicar conteúdo</Link>
+                <Link to="/categorias">Categorias</Link>
             </div>
         </nav>
     );

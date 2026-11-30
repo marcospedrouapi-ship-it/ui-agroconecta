@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import api from '../api';
 
 export default function NovoConteudo() {
@@ -79,6 +79,11 @@ export default function NovoConteudo() {
                     {categorias.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
                 </select>
 
+                {categorias.length === 0 && !erro && (
+                    <p className="notice">
+                        Ainda não há categorias disponíveis. <Link to="/categorias">Crie uma categoria</Link> para publicar.
+                    </p>
+                )}
                 <button className="button button-primary" type="submit" disabled={salvando || categorias.length === 0}>
                     {salvando ? 'Publicando...' : 'Salvar publicação'}
                 </button>
